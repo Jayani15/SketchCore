@@ -1,0 +1,44 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: prepfaster_db
+    restart: always
+    environment:
+      POSTGRES_USER: prepfaster_user
+      POSTGRES_PASSWORD: prepfaster_password
+      POSTGRES_DB: prepfaster
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: prepfaster_backend
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql+asyncpg://prepfaster_user:prepfaster_password@postgres:5432/prepfaster
+      - SECRET_KEY=prepfaster-production-secret-key-2026
+      - GEMINI_API_KEY=${GEMINI_API_KEY}
+    ports:
+      - "8000:8000"
+    depends_on:
+      - postgres
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: prepfaster_frontend
+    restart: always
+    ports:
+      - "5173:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
